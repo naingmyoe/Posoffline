@@ -1,12 +1,24 @@
 const express = require('express');
 const sqlite3 = require('sqlite3').verbose();
 const cors = require('cors');
+const path = require('path'); // 🌟 အသစ်ထည့်ထားသော Module (HTML ဖိုင်ကို ချိတ်ဆက်ရန်)
 
 const app = express();
-const PORT = process.env.PORT || 2000;
+const PORT = process.env.PORT || 2000; // Port 2000 ကို အသုံးပြုထားပါသည်
 
-app.use(cors());
+// CORS Configuration
+app.use(cors({
+    origin: '*',
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization']
+}));
+
 app.use(express.json());
+
+// 🌟 Admin Panel ကို Backend ကနေ တိုက်ရိုက်ပြပေးမည့် Route
+app.get('/admin', (req, res) => {
+    res.sendFile(path.join(__dirname, 'index.html'));
+});
 
 // SQLite Database ချိတ်ဆက်ခြင်း/ဖန်တီးခြင်း
 const db = new sqlite3.Database('./pos_database.db', (err) => {
