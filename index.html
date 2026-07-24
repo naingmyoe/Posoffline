@@ -35,9 +35,8 @@
             overflow-x: hidden;
         }
 
-        /* --- Main App Section --- */
         #app-section {
-            display: block; /* Show by default (No Login) */
+            display: block;
         }
 
         /* Sidebar / Drawer */
@@ -102,7 +101,6 @@
             border-right: 4px solid var(--primary);
         }
 
-        /* Nav Badge */
         .nav-badge {
             background-color: var(--danger);
             color: white;
@@ -125,7 +123,6 @@
             margin-left: 0;
         }
 
-        /* Header (Search & Menu) */
         .header {
             display: flex;
             justify-content: space-between;
@@ -204,7 +201,7 @@
         table {
             width: 100%;
             border-collapse: collapse;
-            min-width: 800px; 
+            min-width: 900px; 
         }
 
         th, td {
@@ -242,6 +239,7 @@
             color: white;
             font-size: 13px;
             margin-right: 5px;
+            margin-bottom: 5px;
             transition: 0.2s;
         }
         .btn-approve { background-color: var(--success); }
@@ -250,8 +248,9 @@
         .btn-cancel:hover { background-color: #e0a800; }
         .btn-edit { background-color: var(--primary); }
         .btn-edit:hover { background-color: var(--primary-dark); }
+        .btn-danger { background-color: var(--danger); }
+        .btn-danger:hover { background-color: #c82333; }
 
-        /* Overlay for mobile */
         .sidebar-overlay {
             display: none;
             position: fixed;
@@ -263,32 +262,15 @@
             z-index: 999;
         }
 
-        /* --- Responsive View (Mobile) --- */
         @media (max-width: 768px) {
-            .sidebar {
-                transform: translateX(-100%); 
-            }
-            .sidebar.mobile-open {
-                transform: translateX(0); 
-            }
-            .main-content {
-                margin-left: 0;
-            }
-            .main-content.desktop-expanded {
-                margin-left: 0; 
-            }
-            .sidebar-overlay.active {
-                display: block;
-            }
-            .header {
-                padding: 10px 15px;
-            }
-            .search-bar {
-                max-width: 100%;
-            }
-            .card {
-                padding: 15px 10px;
-            }
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.mobile-open { transform: translateX(0); }
+            .main-content { margin-left: 0; }
+            .main-content.desktop-expanded { margin-left: 0; }
+            .sidebar-overlay.active { display: block; }
+            .header { padding: 10px 15px; }
+            .search-bar { max-width: 100%; }
+            .card { padding: 15px 10px; }
         }
     </style>
 </head>
@@ -340,12 +322,13 @@
                                 <th>Username</th>
                                 <th>Business Name</th>
                                 <th>Device ID</th>
+                                <th>Password</th>
                                 <th>Status</th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
                         <tbody id="active-users">
-                            <tr><td colspan="6" style="text-align: center;">Loading Data...</td></tr>
+                            <tr><td colspan="7" style="text-align: center;">Loading Data...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -365,12 +348,13 @@
                                 <th>Username</th>
                                 <th>Business Name</th>
                                 <th>Device ID</th>
+                                <th>Password</th>
                                 <th>Status</th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
                         <tbody id="pending-users">
-                            <tr><td colspan="6" style="text-align: center;">Loading Data...</td></tr>
+                            <tr><td colspan="7" style="text-align: center;">Loading Data...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -380,12 +364,11 @@
     </div>
 
     <script>
-        // VPS IP နှင့် Port ကို ပြောင်းလဲချိတ်ဆက်ထားခြင်း
-        const API_BASE_URL = 'http://74.81.63.87:8081';
+        // သင့်ရဲ့ Server IP / Port ဖြစ်ပါတယ်။ backend port အတိုင်း ချိန်ညှိနိုင်ပါတယ်။ (Port 2000 ပြောင်းထားပါက 2000 ထားပါ)
+        const API_BASE_URL = window.location.origin.includes('localhost') ? 'http://localhost:2000' : 'http://74.81.63.87:8081';
         let allUsersData = []; 
         let currentTab = 'active'; 
 
-        // စာမျက်နှာစပွင့်သည်နှင့် API ကိုလှမ်းခေါ်ရန်
         window.onload = function() {
             fetchUsers();
         };
@@ -436,8 +419,8 @@
                 console.error('Error fetching users:', error);
                 const tableBodyActive = document.getElementById('active-users');
                 const tableBodyPending = document.getElementById('pending-users');
-                tableBodyActive.innerHTML = '<tr><td colspan="6" style="text-align: center; color: red;">Network Error. Cannot connect to API.</td></tr>';
-                tableBodyPending.innerHTML = '<tr><td colspan="6" style="text-align: center; color: red;">Network Error. Cannot connect to API.</td></tr>';
+                tableBodyActive.innerHTML = '<tr><td colspan="7" style="text-align: center; color: red;">Network Error. Cannot connect to API.</td></tr>';
+                tableBodyPending.innerHTML = '<tr><td colspan="7" style="text-align: center; color: red;">Network Error. Cannot connect to API.</td></tr>';
             }
         }
 
@@ -449,12 +432,9 @@
             pendingTbody.innerHTML = '';
             activeTbody.innerHTML = '';
 
-            // Status 'off' (သို့) Status မရှိသေးသူများကို Pending အဖြစ် သတ်မှတ်သည်
             const pendingUsers = usersArray.filter(u => !u.status || String(u.status).toLowerCase() === 'off');
-            // Status 'on' ဖြစ်သူများကို Active အဖြစ် သတ်မှတ်သည်
             const activeUsers = usersArray.filter(u => String(u.status).toLowerCase() === 'on');
 
-            // Badge Update 
             if (pendingUsers.length > 0) {
                 pendingBadge.innerText = pendingUsers.length;
                 pendingBadge.style.display = 'inline-block';
@@ -462,44 +442,50 @@
                 pendingBadge.style.display = 'none';
             }
 
-            // Render Active Users
+            // --- Render Active Users ---
             if (activeUsers.length === 0) {
-                activeTbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-gray);">No active users found.</td></tr>';
+                activeTbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: var(--text-gray);">No active users found.</td></tr>';
             } else {
                 activeUsers.forEach(user => {
                     const phone = user.phoneNo || user.phone_no;
+                    const pwd = user.password || 'N/A';
                     activeTbody.innerHTML += `
                         <tr>
                             <td>${phone}</td>
                             <td>${user.username || '-'}</td>
                             <td>${user.businessName || user.business_name || '-'}</td>
                             <td><span style="font-size: 12px; color: gray;">${user.deviceId || user.device_id || 'N/A'}</span></td>
+                            <td><strong>${pwd}</strong></td>
                             <td><span class="badge badge-on">Active</span></td>
                             <td>
-                                <button class="action-btn btn-edit" onclick="changePassword('${phone}')" title="Change Password"><i class="fa-solid fa-key"></i> Password</button>
+                                <button class="action-btn btn-edit" onclick="changePassword('${phone}', '${pwd}')" title="Change Password"><i class="fa-solid fa-key"></i> Key</button>
                                 <button class="action-btn btn-cancel" onclick="updateStatus('${phone}', 'off')" title="Revoke"><i class="fa-solid fa-ban"></i> Revoke</button>
+                                <button class="action-btn btn-danger" onclick="deleteUser('${phone}', '${pwd}')" title="Delete"><i class="fa-solid fa-trash"></i> Delete</button>
                             </td>
                         </tr>
                     `;
                 });
             }
 
-            // Render Pending Users
+            // --- Render Pending Users ---
             if (pendingUsers.length === 0) {
-                pendingTbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-gray);">No pending approvals found.</td></tr>';
+                pendingTbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: var(--text-gray);">No pending approvals found.</td></tr>';
             } else {
                 pendingUsers.forEach(user => {
                     const phone = user.phoneNo || user.phone_no;
+                    const pwd = user.password || 'N/A';
                     pendingTbody.innerHTML += `
                         <tr>
                             <td>${phone}</td>
                             <td>${user.username || '-'}</td>
                             <td>${user.businessName || user.business_name || '-'}</td>
                             <td><span style="font-size: 12px; color: gray;">${user.deviceId || user.device_id || 'N/A'}</span></td>
+                            <td><strong>${pwd}</strong></td>
                             <td><span class="badge badge-off">Pending</span></td>
                             <td>
                                 <button class="action-btn btn-approve" onclick="updateStatus('${phone}', 'on')" title="Approve"><i class="fa-solid fa-check"></i> Approve</button>
                                 <button class="action-btn btn-cancel" onclick="updateStatus('${phone}', 'rejected')" title="Cancel"><i class="fa-solid fa-xmark"></i> Cancel</button>
+                                <button class="action-btn btn-danger" onclick="deleteUser('${phone}', '${pwd}')" title="Delete"><i class="fa-solid fa-trash"></i> Delete</button>
                             </td>
                         </tr>
                     `;
@@ -521,12 +507,12 @@
             renderUsers(filteredUsers);
         }
 
+        // --- User Account Approval/Revoke (Status) ---
         async function updateStatus(phoneNo, newStatus) {
             let actionText = newStatus === 'on' ? 'Approve' : (newStatus === 'rejected' ? 'Cancel' : 'Revoke Access for');
             if (!confirm(`Are you sure you want to ${actionText} ${phoneNo}?`)) return;
 
             try {
-                // မှတ်ချက်: Express Backend ၏ API ကို /api/activate ဟု ပြင်ဆင်ချိတ်ဆက်ထားပါသည်
                 const response = await fetch(`${API_BASE_URL}/api/activate`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -541,11 +527,17 @@
                 }
             } catch (error) {
                 console.error(error);
-                alert('Server Error: /api/activate endpoint could not be reached.');
+                alert('Server Error: API endpoint could not be reached.');
             }
         }
 
-        async function changePassword(phoneNo) {
+        // --- API/change-password ချိတ်ဆက်ခြင်း ---
+        async function changePassword(phoneNo, currentPassword) {
+            if (!currentPassword || currentPassword === 'N/A') {
+                alert("Password data is missing. Please ensure your backend /api/users returns the 'password' field.");
+                return;
+            }
+
             const newPassword = prompt(`Enter new password for ${phoneNo}:`);
             
             if (!newPassword || newPassword.trim() === '') {
@@ -557,21 +549,55 @@
             }
 
             try {
+                // Backend မှ တောင်းဆိုထားသော phoneNo, oldPassword, newPassword ကို ပို့ပေးရပါမည်။
                 const response = await fetch(`${API_BASE_URL}/api/change-password`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ phoneNo: phoneNo, newPassword: newPassword })
+                    body: JSON.stringify({ phoneNo: phoneNo, oldPassword: currentPassword, newPassword: newPassword })
                 });
                 
                 const data = await response.json();
                 if (data.success) {
                     alert('Password updated successfully!');
+                    fetchUsers(); // Refresh
                 } else {
-                    alert('Failed to change password: ' + (data.message || 'API endpoint not found.'));
+                    alert('Failed to change password: ' + (data.message || 'Error occurred.'));
                 }
             } catch (error) {
                 console.error(error);
-                alert('Server Connection Error. Ensure /api/change-password is set up in your backend.');
+                alert('Server Connection Error.');
+            }
+        }
+
+        // --- API/delete-user ချိတ်ဆက်ခြင်း ---
+        async function deleteUser(phoneNo, currentPassword) {
+            if (!currentPassword || currentPassword === 'N/A') {
+                alert("Password data is missing. Please ensure your backend /api/users returns the 'password' field.");
+                return;
+            }
+
+            if (!confirm(`🚨 WARNING: Are you sure you want to PERMANENTLY DELETE the user ${phoneNo}? This action cannot be undone.`)) {
+                return;
+            }
+
+            try {
+                // Backend မှ တောင်းဆိုထားသော phoneNo, password ကို ပို့ပေးရပါမည်။
+                const response = await fetch(`${API_BASE_URL}/api/delete-user`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phoneNo: phoneNo, password: currentPassword })
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    alert('User deleted successfully!');
+                    fetchUsers(); // Refresh list
+                } else {
+                    alert('Failed to delete user: ' + (data.message || 'Error occurred.'));
+                }
+            } catch (error) {
+                console.error(error);
+                alert('Server Connection Error.');
             }
         }
     </script>
