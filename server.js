@@ -1,12 +1,12 @@
 const express = require('express');
 const sqlite3 = require('sqlite3').verbose();
 const cors = require('cors');
-const path = require('path'); // 🌟 အသစ်ထည့်ထားသော Module (HTML ဖိုင်ကို ချိတ်ဆက်ရန်)
+const path = require('path'); 
 
 const app = express();
-const PORT = process.env.PORT || 2000; // Port 2000 ကို အသုံးပြုထားပါသည်
+const PORT = process.env.PORT || 2000; 
 
-// CORS Configuration
+// 1. CORS Configuration
 app.use(cors({
     origin: '*',
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
@@ -15,12 +15,12 @@ app.use(cors({
 
 app.use(express.json());
 
-// 🌟 Admin Panel ကို Backend ကနေ တိုက်ရိုက်ပြပေးမည့် Route
+// 2. Admin Panel Route
 app.get('/admin', (req, res) => {
     res.sendFile(path.join(__dirname, 'index.html'));
 });
 
-// SQLite Database ချိတ်ဆက်ခြင်း/ဖန်တီးခြင်း
+// 3. SQLite Database Connection
 const db = new sqlite3.Database('./pos_database.db', (err) => {
     if (err) {
         console.error('Database connection error:', err.message);
@@ -29,7 +29,7 @@ const db = new sqlite3.Database('./pos_database.db', (err) => {
     }
 });
 
-// Users Table မရှိသေးပါက တည်ဆောက်ခြင်း
+// 4. Create Users Table (If not exists)
 db.serialize(() => {
     db.run(`
         CREATE TABLE IF NOT EXISTS users (
@@ -48,7 +48,9 @@ db.serialize(() => {
     `);
 });
 
-// 1. REGISTER API (/api/register)
+// --- API ROUTES ---
+
+// 5. REGISTER API (/api/register)
 app.post('/api/register', (req, res) => {
     const { phoneNo, username, businessName, businessType, address, role, password, deviceId } = req.body;
 
@@ -72,7 +74,7 @@ app.post('/api/register', (req, res) => {
     });
 });
 
-// 2. LOGIN API (/api/login)
+// 6. LOGIN API (/api/login)
 app.post('/api/login', (req, res) => {
     const { phoneNo, password, deviceId } = req.body;
 
@@ -91,14 +93,14 @@ app.post('/api/login', (req, res) => {
             return res.status(401).json({ success: false, status: 'off', message: 'ဖုန်းနံပါတ် သို့မဟုတ် စကားဝှက် မှားယွင်းနေပါသည်' });
         }
 
-        // deviceId Update လုပ်ခြင်း
+        // Update deviceId
         if (deviceId) {
             db.run(`UPDATE users SET deviceId = ? WHERE id = ?`, [deviceId, user.id]);
         }
 
         res.json({
             success: true,
-            status: user.status, // 'on' သို့မဟုတ် 'off'
+            status: user.status, 
             message: user.status === 'on' ? 'Login successful' : 'Account pending admin activation',
             user: {
                 phoneNo: user.phoneNo,
@@ -112,7 +114,7 @@ app.post('/api/login', (req, res) => {
     });
 });
 
-// 3. CHECK ACTIVATION STATUS API (/api/check-status)
+// 7. CHECK ACTIVATION STATUS API (/api/check-status)
 app.post('/api/check-status', (req, res) => {
     const { phoneNo, deviceId } = req.body;
 
@@ -132,9 +134,47 @@ app.post('/api/check-status', (req, res) => {
     });
 });
 
-// 4. ADMIN: ACCOUNT ACTIVATION / APPROVAL (/api/activate)
+// 8. CHANGE PASSWORD API (/api/change-password) - Restored from V1
+app.post('/api/change-password', (req, res) => {
+    const { phoneNo, oldPassword, newPassword } = req.body;
+
+    if (!phoneNo || !oldPassword || !newPassword) {
+        return res.status(400).json({ success: false, message: 'All fields are required' });
+    }
+
+    db.get(`SELECT * FROM users WHERE phoneNo = ? AND password = ?`, [phoneNo, oldPassword], (err, user) => {
+        if (err) return res.status(500).json({ success: false, message: 'Database error' });
+        if (!user) return res.status(400).json({ success: false, message: 'ယခင်စကားဝှက် မှားယွင်းနေပါသည်' });
+
+        db.run(`UPDATE users SET password = ? WHERE id = ?`, [newPassword, user.id], function(err) {
+            if (err) return res.status(500).json({ success: false, message: 'Failed to update password' });
+            res.json({ success: true, message: 'စကားဝှက် အောင်မြင်စွာ ပြောင်းလဲပြီးပါပြီ' });
+        });
+    });
+});
+
+// 9. DELETE USER API (/api/delete-user) - Restored from V1
+app.post('/api/delete-user', (req, res) => {
+    const { phoneNo, password } = req.body;
+
+    if (!phoneNo || !password) {
+        return res.status(400).json({ success: false, message: 'Phone and password are required' });
+    }
+
+    db.get(`SELECT * FROM users WHERE phoneNo = ? AND password = ?`, [phoneNo, password], (err, user) => {
+        if (err) return res.status(500).json({ success: false, message: 'Database error' });
+        if (!user) return res.status(400).json({ success: false, message: 'စကားဝှက် မှားယွင်းနေပါသည်' });
+
+        db.run(`DELETE FROM users WHERE id = ?`, [user.id], function(err) {
+            if (err) return res.status(500).json({ success: false, message: 'Failed to delete user' });
+            res.json({ success: true, message: 'အကောင့် အောင်မြင်စွာ ပယ်ဖျက်ပြီးပါပြီ' });
+        });
+    });
+});
+
+// 10. ADMIN: ACCOUNT ACTIVATION / APPROVAL (/api/activate)
 app.post('/api/activate', (req, res) => {
-    const { phoneNo, status } = req.body; // status: 'on' or 'off'
+    const { phoneNo, status } = req.body; 
 
     db.run(`UPDATE users SET status = ? WHERE phoneNo = ?`, [status || 'on', phoneNo], function(err) {
         if (err) {
@@ -144,15 +184,15 @@ app.post('/api/activate', (req, res) => {
     });
 });
 
-// 5. GET ALL USERS (Admin Dashboard)
+// 11. GET ALL USERS (Admin Dashboard)
 app.get('/api/users', (req, res) => {
-    // deviceId ကိုပါ Select ထဲမှာ ထည့်ရေးပေးလိုက်ပါ
     db.all(`SELECT id, phoneNo, username, businessName, role, deviceId, status, createdAt FROM users`, [], (err, rows) => {
         if (err) return res.status(500).json({ success: false, error: err.message });
         res.json({ success: true, users: rows });
     });
 });
 
+// Start Server
 app.listen(PORT, () => {
     console.log(`Server is running on port ${PORT}`);
 });
