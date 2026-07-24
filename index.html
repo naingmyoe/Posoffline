@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UN POS - Admin Panel</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+
+        :root {
+            --primary: #4FA8FF;
+            --primary-dark: #298be6;
+            --success: #28a745;
+            --danger: #dc3545;
+            --warning: #ffc107;
+            --info: #17a2b8;
+            --text-dark: #333;
+            --text-gray: #666;
+            --bg-light: #f4f7f6;
+            --white: #ffffff;
+            --sidebar-width: 260px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            overflow-x: hidden;
+        }
+
+        /* --- Main App Section --- */
+        #app-section {
+            display: block; /* Show by default (No Login) */
+        }
+
+        /* Sidebar / Drawer */
+        .sidebar {
+            width: var(--sidebar-width);
+            height: 100vh;
+            background: var(--white);
+            position: fixed;
+            top: 0;
+            left: 0;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.05);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar.desktop-closed {
+            transform: translateX(-100%);
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .sidebar-header h3 {
+            font-size: 20px;
+            color: var(--primary);
+            margin: 0;
+        }
+
+        .sidebar-menu {
+            list-style: none;
+            padding: 20px 0;
+        }
+
+        .sidebar-menu li a {
+            display: flex;
+            align-items: center;
+            padding: 15px 25px;
+            color: var(--text-gray);
+            text-decoration: none;
+            font-size: 15px;
+            transition: 0.2s;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .sidebar-menu li a i {
+            width: 25px;
+            font-size: 18px;
+        }
+
+        .sidebar-menu li a:hover, .sidebar-menu li a.active {
+            background: rgba(79, 168, 255, 0.1);
+            color: var(--primary);
+            border-right: 4px solid var(--primary);
+        }
+
+        /* Nav Badge */
+        .nav-badge {
+            background-color: var(--danger);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-left: auto;
+            display: none;
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            transition: margin-left 0.3s ease;
+            padding: 20px;
+        }
+
+        .main-content.desktop-expanded {
+            margin-left: 0;
+        }
+
+        /* Header (Search & Menu) */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--white);
+            padding: 15px 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+            gap: 15px;
+        }
+
+        .menu-toggle {
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--text-dark);
+            display: block; 
+        }
+
+        .search-bar {
+            position: relative;
+            flex-grow: 1;
+            max-width: 400px;
+        }
+
+        .search-bar i {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-gray);
+        }
+
+        .search-bar input {
+            width: 100%;
+            padding: 10px 15px 10px 40px;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            outline: none;
+            background: var(--bg-light);
+            transition: 0.3s;
+        }
+
+        .search-bar input:focus {
+            border-color: var(--primary);
+            background: var(--white);
+        }
+
+        /* Tables & Cards */
+        .card {
+            background: var(--white);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto; 
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 800px; 
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+            white-space: nowrap;
+        }
+
+        th {
+            background-color: #f8f9fa;
+            color: var(--text-gray);
+            font-weight: 500;
+        }
+
+        tbody tr:hover {
+            background-color: #fcfcfc;
+        }
+
+        .badge {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            color: white;
+        }
+        .badge-off { background-color: var(--warning); color: #000; }
+        .badge-on { background-color: var(--success); }
+
+        .action-btn {
+            border: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            color: white;
+            font-size: 13px;
+            margin-right: 5px;
+            transition: 0.2s;
+        }
+        .btn-approve { background-color: var(--success); }
+        .btn-approve:hover { background-color: #218838; }
+        .btn-cancel { background-color: var(--warning); color: #000; }
+        .btn-cancel:hover { background-color: #e0a800; }
+        .btn-edit { background-color: var(--primary); }
+        .btn-edit:hover { background-color: var(--primary-dark); }
+
+        /* Overlay for mobile */
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+        }
+
+        /* --- Responsive View (Mobile) --- */
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%); 
+            }
+            .sidebar.mobile-open {
+                transform: translateX(0); 
+            }
+            .main-content {
+                margin-left: 0;
+            }
+            .main-content.desktop-expanded {
+                margin-left: 0; 
+            }
+            .sidebar-overlay.active {
+                display: block;
+            }
+            .header {
+                padding: 10px 15px;
+            }
+            .search-bar {
+                max-width: 100%;
+            }
+            .card {
+                padding: 15px 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app-section">
+        <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h3>UN POS Admin</h3>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a id="menu-active" class="active" onclick="switchTab('active')"><i class="fa-solid fa-circle-check"></i> Active Users</a></li>
+                <li>
+                    <a id="menu-pending" onclick="switchTab('pending')">
+                        <i class="fa-solid fa-hourglass-half"></i> Pending Approvals
+                        <span id="pending-badge" class="nav-badge">0</span>
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <div class="main-content" id="main-content">
+            <div class="header">
+                <i class="fa-solid fa-bars menu-toggle" onclick="toggleSidebar()"></i>
+                
+                <div class="search-bar">
+                    <i class="fa-solid fa-search"></i>
+                    <input type="text" id="search-input" placeholder="Search users..." onkeyup="searchUsers()">
+                </div>
+
+                <div class="user-profile" style="display: flex; align-items: center;">
+                    <div style="width: 40px; height: 40px; border-radius: 50%; background: var(--primary); color: white; display: flex; justify-content: center; align-items: center; font-weight: bold;">AD</div>
+                </div>
+            </div>
+
+            <!-- Active Users View -->
+            <div id="view-active" class="card" style="display: block;">
+                <div class="card-header">
+                    <div class="card-title"><i class="fa-solid fa-circle-check" style="color: var(--success);"></i> Active Users</div>
+                    <button onclick="fetchUsers()" class="action-btn btn-edit"><i class="fa-solid fa-rotate"></i> Refresh</button>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Phone No</th>
+                                <th>Username</th>
+                                <th>Business Name</th>
+                                <th>Device ID</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="active-users">
+                            <tr><td colspan="6" style="text-align: center;">Loading Data...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Pending Users View -->
+            <div id="view-pending" class="card" style="display: none;">
+                <div class="card-header">
+                    <div class="card-title"><i class="fa-solid fa-hourglass-half" style="color: var(--warning);"></i> Pending Approvals</div>
+                    <button onclick="fetchUsers()" class="action-btn btn-edit"><i class="fa-solid fa-rotate"></i> Refresh</button>
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Phone No</th>
+                                <th>Username</th>
+                                <th>Business Name</th>
+                                <th>Device ID</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pending-users">
+                            <tr><td colspan="6" style="text-align: center;">Loading Data...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // VPS IP နှင့် Port ကို ပြောင်းလဲချိတ်ဆက်ထားခြင်း
+        const API_BASE_URL = 'http://74.81.63.87:8081';
+        let allUsersData = []; 
+        let currentTab = 'active'; 
+
+        // စာမျက်နှာစပွင့်သည်နှင့် API ကိုလှမ်းခေါ်ရန်
+        window.onload = function() {
+            fetchUsers();
+        };
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const mainContent = document.getElementById('main-content');
+            const overlay = document.getElementById('sidebar-overlay');
+            const isMobile = window.innerWidth <= 768;
+
+            if (isMobile) {
+                sidebar.classList.toggle('mobile-open');
+                overlay.classList.toggle('active');
+            } else {
+                sidebar.classList.toggle('desktop-closed');
+                mainContent.classList.toggle('desktop-expanded');
+            }
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            
+            document.getElementById('menu-pending').classList.remove('active');
+            document.getElementById('menu-active').classList.remove('active');
+            document.getElementById(`menu-${tab}`).classList.add('active');
+
+            document.getElementById('view-pending').style.display = (tab === 'pending') ? 'block' : 'none';
+            document.getElementById('view-active').style.display = (tab === 'active') ? 'block' : 'none';
+
+            if (window.innerWidth <= 768) {
+                document.getElementById('sidebar').classList.remove('mobile-open');
+                document.getElementById('sidebar-overlay').classList.remove('active');
+            }
+        }
+
+        async function fetchUsers() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/users`);
+                const data = await response.json();
+
+                if (data.success) {
+                    allUsersData = data.users; 
+                    renderUsers(allUsersData);
+                } else {
+                    alert('Error loading users data.');
+                }
+            } catch (error) {
+                console.error('Error fetching users:', error);
+                const tableBodyActive = document.getElementById('active-users');
+                const tableBodyPending = document.getElementById('pending-users');
+                tableBodyActive.innerHTML = '<tr><td colspan="6" style="text-align: center; color: red;">Network Error. Cannot connect to API.</td></tr>';
+                tableBodyPending.innerHTML = '<tr><td colspan="6" style="text-align: center; color: red;">Network Error. Cannot connect to API.</td></tr>';
+            }
+        }
+
+        function renderUsers(usersArray) {
+            const pendingTbody = document.getElementById('pending-users');
+            const activeTbody = document.getElementById('active-users');
+            const pendingBadge = document.getElementById('pending-badge');
+            
+            pendingTbody.innerHTML = '';
+            activeTbody.innerHTML = '';
+
+            // Status 'off' (သို့) Status မရှိသေးသူများကို Pending အဖြစ် သတ်မှတ်သည်
+            const pendingUsers = usersArray.filter(u => !u.status || String(u.status).toLowerCase() === 'off');
+            // Status 'on' ဖြစ်သူများကို Active အဖြစ် သတ်မှတ်သည်
+            const activeUsers = usersArray.filter(u => String(u.status).toLowerCase() === 'on');
+
+            // Badge Update 
+            if (pendingUsers.length > 0) {
+                pendingBadge.innerText = pendingUsers.length;
+                pendingBadge.style.display = 'inline-block';
+            } else {
+                pendingBadge.style.display = 'none';
+            }
+
+            // Render Active Users
+            if (activeUsers.length === 0) {
+                activeTbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-gray);">No active users found.</td></tr>';
+            } else {
+                activeUsers.forEach(user => {
+                    const phone = user.phoneNo || user.phone_no;
+                    activeTbody.innerHTML += `
+                        <tr>
+                            <td>${phone}</td>
+                            <td>${user.username || '-'}</td>
+                            <td>${user.businessName || user.business_name || '-'}</td>
+                            <td><span style="font-size: 12px; color: gray;">${user.deviceId || user.device_id || 'N/A'}</span></td>
+                            <td><span class="badge badge-on">Active</span></td>
+                            <td>
+                                <button class="action-btn btn-edit" onclick="changePassword('${phone}')" title="Change Password"><i class="fa-solid fa-key"></i> Password</button>
+                                <button class="action-btn btn-cancel" onclick="updateStatus('${phone}', 'off')" title="Revoke"><i class="fa-solid fa-ban"></i> Revoke</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            }
+
+            // Render Pending Users
+            if (pendingUsers.length === 0) {
+                pendingTbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-gray);">No pending approvals found.</td></tr>';
+            } else {
+                pendingUsers.forEach(user => {
+                    const phone = user.phoneNo || user.phone_no;
+                    pendingTbody.innerHTML += `
+                        <tr>
+                            <td>${phone}</td>
+                            <td>${user.username || '-'}</td>
+                            <td>${user.businessName || user.business_name || '-'}</td>
+                            <td><span style="font-size: 12px; color: gray;">${user.deviceId || user.device_id || 'N/A'}</span></td>
+                            <td><span class="badge badge-off">Pending</span></td>
+                            <td>
+                                <button class="action-btn btn-approve" onclick="updateStatus('${phone}', 'on')" title="Approve"><i class="fa-solid fa-check"></i> Approve</button>
+                                <button class="action-btn btn-cancel" onclick="updateStatus('${phone}', 'rejected')" title="Cancel"><i class="fa-solid fa-xmark"></i> Cancel</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            }
+        }
+
+        function searchUsers() {
+            const query = document.getElementById('search-input').value.toLowerCase();
+            
+            const filteredUsers = allUsersData.filter(user => {
+                const phone = user.phoneNo || user.phone_no || '';
+                const bName = user.businessName || user.business_name || '';
+                return (user.username && user.username.toLowerCase().includes(query)) ||
+                       (phone.toLowerCase().includes(query)) ||
+                       (bName.toLowerCase().includes(query));
+            });
+            
+            renderUsers(filteredUsers);
+        }
+
+        async function updateStatus(phoneNo, newStatus) {
+            let actionText = newStatus === 'on' ? 'Approve' : (newStatus === 'rejected' ? 'Cancel' : 'Revoke Access for');
+            if (!confirm(`Are you sure you want to ${actionText} ${phoneNo}?`)) return;
+
+            try {
+                // မှတ်ချက်: Express Backend ၏ API ကို /api/activate ဟု ပြင်ဆင်ချိတ်ဆက်ထားပါသည်
+                const response = await fetch(`${API_BASE_URL}/api/activate`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phoneNo: phoneNo, status: newStatus })
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    fetchUsers(); 
+                } else {
+                    alert('Action failed: ' + data.message);
+                }
+            } catch (error) {
+                console.error(error);
+                alert('Server Error: /api/activate endpoint could not be reached.');
+            }
+        }
+
+        async function changePassword(phoneNo) {
+            const newPassword = prompt(`Enter new password for ${phoneNo}:`);
+            
+            if (!newPassword || newPassword.trim() === '') {
+                return;
+            }
+
+            if (!confirm(`Are you sure you want to change the password for ${phoneNo}?`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/change-password`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phoneNo: phoneNo, newPassword: newPassword })
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    alert('Password updated successfully!');
+                } else {
+                    alert('Failed to change password: ' + (data.message || 'API endpoint not found.'));
+                }
+            } catch (error) {
+                console.error(error);
+                alert('Server Connection Error. Ensure /api/change-password is set up in your backend.');
+            }
+        }
+    </script>
+</body>
+</html>
