@@ -186,7 +186,8 @@ app.post('/api/activate', (req, res) => {
 
 // 11. GET ALL USERS (Admin Dashboard)
 app.get('/api/users', (req, res) => {
-    db.all(`SELECT id, phoneNo, username, businessName, role, deviceId, status, createdAt FROM users`, [], (err, rows) => {
+    // ဤနေရာတွင် password ကိုပါ ထည့်ရေးပေးပါ
+    db.all(`SELECT id, phoneNo, username, businessName, role, deviceId, password, status, createdAt FROM users`, [], (err, rows) => {
         if (err) return res.status(500).json({ success: false, error: err.message });
         res.json({ success: true, users: rows });
     });
