@@ -6,7 +6,7 @@ const path = require('path');
 const app = express();
 const PORT = process.env.PORT || 2000; 
 
-// 1. CORS Configuration
+// 1. CORS Configuration fix
 app.use(cors({
     origin: '*',
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
@@ -63,7 +63,7 @@ app.post('/api/register', (req, res) => {
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'off')
     `;
 
-    db.run(query, [phoneNo, username, businessName, businessType, address, role || 'ADMIN', password, deviceId], function (err) {
+    db.run(query, [phoneNo, username, businessName, businessType, address, role || 'ADMIN', password, deviceId || null], function (err) {
         if (err) {
             if (err.message.includes('UNIQUE constraint failed')) {
                 return res.status(400).json({ success: false, message: 'This phone number is already registered' });
@@ -74,7 +74,7 @@ app.post('/api/register', (req, res) => {
     });
 });
 
-// 6. LOGIN API (/api/login)
+// 6. LOGIN API (/api/login) - Device Binding strictly enforced
 app.post('/api/login', (req, res) => {
     const { phoneNo, password, deviceId } = req.body;
 
@@ -93,11 +93,25 @@ app.post('/api/login', (req, res) => {
             return res.status(401).json({ success: false, status: 'off', message: 'ဖုန်းနံပါတ် သို့မဟုတ် စကားဝှက် မှားယွင်းနေပါသည်' });
         }
 
-        // Update deviceId
-        if (deviceId) {
+        // ----------------------------------------------------
+        // DEVICE BINDING LOGIC CHECK (NO OVERWRITE/UPDATE)
+        // ----------------------------------------------------
+
+        // CASE 1: Register စဉ်က deviceId မပါခဲ့ပါက ပထမဆုံးဝင်သည့် ဖုန်း၏ deviceId ကို Auto-Bind လုပ်မည်
+        if (!user.deviceId && deviceId) {
             db.run(`UPDATE users SET deviceId = ? WHERE id = ?`, [deviceId, user.id]);
+            user.deviceId = deviceId; // Local memory update for current response
+        } 
+        // CASE 2: Database ထဲတွင် deviceId ရှိပြီးဖြစ်သော်လည်း လက်ရှိဖုန်း၏ deviceId နှင့် မတူပါက Access ငြင်းပယ်မည်
+        else if (user.deviceId && user.deviceId !== deviceId) {
+            return res.status(403).json({ 
+                success: false, 
+                status: 'off', 
+                message: 'ဤအကောင့်သည် အခြားဖုန်းတွင် Bind လုပ်ထားပြီးဖြစ်သည်။ မူရင်းဖုန်းဖြင့်သာ ဝင်ရောက်ပါ။' 
+            });
         }
 
+        // CASE 3: Device ID တူညီမှသာ Login အောင်မြင်ကြောင်း တုံ့ပြန်မည်
         res.json({
             success: true,
             status: user.status, 
@@ -108,7 +122,8 @@ app.post('/api/login', (req, res) => {
                 businessName: user.businessName,
                 businessType: user.businessType,
                 address: user.address,
-                role: user.role
+                role: user.role,
+                deviceId: user.deviceId
             }
         });
     });
@@ -134,7 +149,7 @@ app.post('/api/check-status', (req, res) => {
     });
 });
 
-// 8. CHANGE PASSWORD API (/api/change-password) - Restored from V1
+// 8. CHANGE PASSWORD API (/api/change-password)
 app.post('/api/change-password', (req, res) => {
     const { phoneNo, oldPassword, newPassword } = req.body;
 
@@ -153,7 +168,7 @@ app.post('/api/change-password', (req, res) => {
     });
 });
 
-// 9. DELETE USER API (/api/delete-user) - Restored from V1
+// 9. DELETE USER API (/api/delete-user)
 app.post('/api/delete-user', (req, res) => {
     const { phoneNo, password } = req.body;
 
@@ -186,7 +201,6 @@ app.post('/api/activate', (req, res) => {
 
 // 11. GET ALL USERS (Admin Dashboard)
 app.get('/api/users', (req, res) => {
-    // ဤနေရာတွင် password ကိုပါ ထည့်ရေးပေးပါ
     db.all(`SELECT id, phoneNo, username, businessName, role, deviceId, password, status, createdAt FROM users`, [], (err, rows) => {
         if (err) return res.status(500).json({ success: false, error: err.message });
         res.json({ success: true, users: rows });
